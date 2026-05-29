@@ -1,4 +1,4 @@
-# LitFlow v1.4 — Review (双轴审查)
+# LitFlow v2.0 — Review (双轴审查)
 
 > Methodology: mattpocock/review skill — Standards 轴 + Spec 轴
 
@@ -52,7 +52,7 @@
 | `deepseek_client.py:46` | 参数默认 model="deepseek-chat" 与 registry 不一致 | 🟡 Medium |
 | `zhipu_client.py` | typing 较其他 3 个 openai_compatible client 缺少一些类型标注 | 🟢 Low |
 | `styles.py:98-143` | .litflow-paper-card 定义但从未使用 | 🟢 Low |
-| 侧边栏 footer | 写 v1.3, 其他位置写 v1.4 | 🟢 Low |
+| 侧边栏 footer | 写 v2.0, 其他位置写 v2.0 | 🟢 Low |
 | 没有 `tests/` | 零测试覆盖率 | 🔴 High |
 
 ---

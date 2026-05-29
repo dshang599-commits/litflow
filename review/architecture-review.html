@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>LitFlow v1.4 — Architecture Review</title>
+<title>LitFlow v2.0 — Architecture Review</title>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
 <style>
   :root { --blue: #2563EB; --red: #EF4444; --amber: #F59E0B; --green: #10B981; --slate: #1E293B; --muted: #64748B; --border: #E2E8F0; --bg: #F8FAFC; --card: #FFFFFF; }
@@ -45,7 +45,7 @@
 <body>
 
 <header>
-  <h1>LitFlow v1.4 — Architecture Review</h1>
+  <h1>LitFlow v2.0 — Architecture Review</h1>
   <p>Improve Codebase Architecture · 深度模块分析 · 重构路线图</p>
 </header>
 
@@ -208,7 +208,7 @@ After:   BaseClient (140L) + DeepSeekConfig (30L) + QwenConfig (30L) + ...</pre>
   <div class="files">📄 .streamlit/config.toml · ~/.litreview/config.json · .env.example</div>
 
   <div class="problem">
-    <strong>问题：</strong>Streamlit 配置、用户 Key、环境变量三种配置机制各有各的格式和加载时机。用户搞不清"该在哪里设什么"。但对 v1.4 阶段而言，合并收益不大。
+    <strong>问题：</strong>Streamlit 配置、用户 Key、环境变量三种配置机制各有各的格式和加载时机。用户搞不清"该在哪里设什么"。但对 v2.0 阶段而言，合并收益不大。
   </div>
 
   <div class="solution">

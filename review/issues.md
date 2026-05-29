@@ -1,4 +1,4 @@
-# LitFlow v1.4 — 可执行任务清单
+# LitFlow v2.0 — 可执行任务清单
 
 > 来源: Architecture Review + TDD Strategy + Review Report + 之前的审查
 > 每个 Issue 是一个垂直切片 — 独立可完成、可验证
@@ -114,9 +114,9 @@
 
 ## 🏅 Phase 4: 完善
 
-### Issue #16: 版本号统一为 v1.4
+### Issue #16: 版本号统一为 v2.0
 - **文件**: `app.py` 底部 footer, `src/i18n.py` sidebar.footer
-- **验证**: 页面所有出现版本号的地方都是 v1.4
+- **验证**: 页面所有出现版本号的地方都是 v2.0
 - **预计**: 5 分钟
 
 ### Issue #17: 移动端 @media 适配
