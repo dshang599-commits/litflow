@@ -140,8 +140,7 @@ def get_providers() -> dict:
     return providers
 
 
-# Backwards compatibility: PROVIDERS reflects current language
-PROVIDERS = get_providers()
+# N.B. Always call get_providers() instead of referencing a module-level variable — it reflects the current UI language at call time, not at import time.
 
 
 # --- Image generation client ---

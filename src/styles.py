@@ -4,10 +4,11 @@ import streamlit as st
 
 SAAS_CSS = """
 /* ===== 全局字体与基础 ===== */
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
-
+/* System font stack - no Google Fonts (blocked in China) */
 html, body, [class*="css"] {
-    font-family: 'DM Sans', 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+                 'PingFang SC', 'Microsoft YaHei', 'Hiragino Sans GB',
+                 sans-serif;
 }
 
 /* ===== 品牌顶部栏 ===== */

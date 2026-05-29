@@ -642,7 +642,9 @@ TRANSLATIONS = {
     },
 
     # ===== 通用 / Common =====
-        # ===== 文本优化 / Text Optimization (Export tab) =====
+    "common.tokens": {"zh": "tokens", "en": "tokens"},
+
+    # ===== 文本优化 / Text Optimization (Export tab) =====
     "optimize.section": {"zh": "📝 文本优化", "en": "📝 Text Optimization"},
     "optimize.caption": {
         "zh": "对生成的论文文本进行表达润色、字数调整或去除 AI 写作痕迹。",
@@ -660,8 +662,7 @@ TRANSLATIONS = {
     "optimize.done": {"zh": "{operation}完成 · {chars:,} 字符", "en": "{operation} complete · {chars:,} chars"},
     "optimize.failed": {"zh": "{operation}失败: {error}", "en": "{operation} failed: {error}"},
 
-"common.tokens": {"zh": "tokens", "en": "tokens"},
-    "common.or_copy": {"zh": "或直接复制下方文本：", "en": "Or copy the text below:"},
+"common.or_copy": {"zh": "或直接复制下方文本：", "en": "Or copy the text below:"},
 
     # ===== 翻译 / Translation (Tab 6) =====
     "translate.tab": {"zh": "翻译", "en": "Translate"},
