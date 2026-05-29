@@ -13,7 +13,7 @@ from src.prompt_templates import FIELD_OPTIONS, FIELD_ENGLISH
 from src.optimize_prompts import build_polish_prompt, build_expand_shrink_prompt, build_deai_prompt
 from src.exporter import export_markdown, export_docx, export_text, export_pdf, export_latex
 from src.image_generator import (
-    get_providers as get_img_providers,
+    get_providers,
     generate_image, extract_figure_descriptions, build_figure_prompt,
 )
 from src.services.llm import call_llm, track_api_call

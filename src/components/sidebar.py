@@ -15,7 +15,7 @@ from src.text_provider import (
     get_text_providers, get_all_models, get_env_var_name,
     get_provider_display_name,
 )
-from src.image_generator import get_providers as get_img_providers
+from src.image_generator import get_providers
 from src.config_manager import load_config, save_config, mask_key
 
 
