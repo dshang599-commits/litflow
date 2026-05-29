@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.pyo
+.env
+*.keyfile
+last_session.json
+papers_cache/
+profiles/
+dist/
+*.egg-info/
+.venv/
+venv/
