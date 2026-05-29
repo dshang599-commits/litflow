@@ -13,7 +13,7 @@ def render():
     st.markdown("""
     <div style="text-align:center; padding:40px 0 20px 0;">
         <h1 style="font-size:2.5rem;">⚡ LitFlow</h1>
-        <p style="font-size:1.1rem; color:#64748B;">AI 驱动的学术写作助手 v1.4</p>
+        <p style="font-size:1.1rem; color:#64748B;">AI 驱动的学术写作助手 v2.0</p>
     </div>
     """, unsafe_allow_html=True)
 

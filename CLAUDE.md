@@ -1,4 +1,4 @@
-# CLAUDE.md — LitFlow v1.4
+# CLAUDE.md — LitFlow v2.0
 
 AI 驱动的学术写作助手。Streamlit Web 应用，上传 PDF 论文 → 生成文献综述/SCI 论文。
 

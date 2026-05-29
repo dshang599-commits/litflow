@@ -85,8 +85,8 @@ TRANSLATIONS = {
     "sidebar.api_key_warning_text_short": {"zh": "文本", "en": "text"},
     "sidebar.api_key_warning_img_short": {"zh": "图片", "en": "image"},
     "sidebar.footer": {
-        "zh": "⚡ LitFlow v1.4\n\nAI 驱动的文献综述与论文写作工具。",
-        "en": "⚡ LitFlow v1.4\n\nAI-powered literature review & paper writing tool.",
+        "zh": "⚡ LitFlow v2.0\n\nAI 驱动的文献综述与论文写作工具。",
+        "en": "⚡ LitFlow v2.0\n\nAI-powered literature review & paper writing tool.",
     },
     "sidebar.language": {"zh": "🌐 界面语言", "en": "🌐 Language"},
 
@@ -565,11 +565,11 @@ TRANSLATIONS = {
 
     # ===== 底部栏 / Footer =====
     "footer.text": {
-        "zh": "**⚡ LitFlow** &nbsp;·&nbsp; AI 驱动的学术写作助手 &nbsp;·&nbsp; v1.4<br>"
+        "zh": "**⚡ LitFlow** &nbsp;·&nbsp; AI 驱动的学术写作助手 &nbsp;·&nbsp; v2.0<br>"
              "<span style=\"font-size:0.78rem;\">Powered by DeepSeek / Claude / Qwen / OpenAI / Zhipu &nbsp;·&nbsp; Nano Banana / GPT Image / Recraft / Wanx<br>"
              "Designed by <strong>SHANGDI</strong> &nbsp;·&nbsp; "
              "📧 建议与反馈：<a href=\"mailto:shangdi6215@163.com\">shangdi6215@163.com</a></span>",
-        "en": "**⚡ LitFlow** &nbsp;·&nbsp; AI-Powered Academic Writing Assistant &nbsp;·&nbsp; v1.4<br>"
+        "en": "**⚡ LitFlow** &nbsp;·&nbsp; AI-Powered Academic Writing Assistant &nbsp;·&nbsp; v2.0<br>"
              "<span style=\"font-size:0.78rem;\">Powered by DeepSeek / Claude / Qwen / OpenAI / Zhipu &nbsp;·&nbsp; Nano Banana / GPT Image / Recraft / Wanx<br>"
              "Designed by <strong>SHANGDI</strong> &nbsp;·&nbsp; "
              "📧 Feedback: <a href=\"mailto:shangdi6215@163.com\">shangdi6215@163.com</a></span>",
