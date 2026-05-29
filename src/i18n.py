@@ -85,8 +85,8 @@ TRANSLATIONS = {
     "sidebar.api_key_warning_text_short": {"zh": "文本", "en": "text"},
     "sidebar.api_key_warning_img_short": {"zh": "图片", "en": "image"},
     "sidebar.footer": {
-        "zh": "⚡ LitFlow v1.3\n\nAI 驱动的文献综述与论文写作工具。",
-        "en": "⚡ LitFlow v1.3\n\nAI-powered literature review & paper writing tool.",
+        "zh": "⚡ LitFlow v1.4\n\nAI 驱动的文献综述与论文写作工具。",
+        "en": "⚡ LitFlow v1.4\n\nAI-powered literature review & paper writing tool.",
     },
     "sidebar.language": {"zh": "🌐 界面语言", "en": "🌐 Language"},
 

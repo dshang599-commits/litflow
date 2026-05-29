@@ -169,6 +169,15 @@ def _download_image(url: str, timeout: int = 30) -> bytes:
     return b"".join(chunks)
 
 
+# --- Registry (same pattern as text_provider) ---
+_IMG_GENERATORS: dict[str, callable] = {}
+
+
+def _register_generator(provider_id: str, fn: callable) -> None:
+    """Register an image generation function. Called after each _generate_xxx()."""
+    _IMG_GENERATORS[provider_id] = fn
+
+
 def generate_image(
     provider_id: str,
     api_key: str,
@@ -177,24 +186,10 @@ def generate_image(
     style: str = "scientific",
     n: int = 1,
 ) -> list[bytes]:
-    """Generate images using the selected provider. Returns list of image bytes."""
-
-    providers = get_providers()
-    if provider_id not in providers:
-        raise ValueError(f"Unknown provider: {provider_id}")
-
-    provider = providers[provider_id]
-
-    if provider_id == "nano_banana":
-        return _generate_nano_banana(api_key, prompt, size, style, n)
-    elif provider_id == "gpt_image":
-        return _generate_gpt_image(api_key, prompt, size, style, n)
-    elif provider_id == "recraft":
-        return _generate_recraft(api_key, prompt, size, style, n)
-    elif provider_id == "qwen_image":
-        return _generate_qwen_image(api_key, prompt, size, style, n)
-
-    return []
+    """Generate images via registered provider. Returns list of image bytes."""
+    if provider_id not in _IMG_GENERATORS:
+        raise ValueError(f"Unknown image provider: {provider_id}")
+    return _IMG_GENERATORS[provider_id](api_key, prompt, size, style, n)
 
 
 def _generate_nano_banana(
@@ -232,6 +227,8 @@ def _generate_nano_banana(
 
     return results
 
+_register_generator("nano_banana", _generate_nano_banana)
+
 
 def _generate_gpt_image(
     api_key: str, prompt: str, size: str, style: str, n: int
@@ -268,6 +265,8 @@ def _generate_gpt_image(
             raise RuntimeError(f"GPT Image 生成失败: {e}")
 
     return results
+
+_register_generator("gpt_image", _generate_gpt_image)
 
 
 def _generate_recraft(
@@ -313,6 +312,9 @@ def _generate_recraft(
             raise RuntimeError(f"Recraft 生成失败: {e}")
 
     return results
+
+
+_register_generator("recraft", _generate_recraft)
 
 
 # --- Prompt builders for image generation ---
@@ -478,6 +480,8 @@ def _generate_qwen_image(
             raise RuntimeError(f"Qwen Wanx 生成失败 (第{idx+1}张): {e}")
 
     return results
+
+_register_generator("qwen_image", _generate_qwen_image)
 
 
 def _size_to_aspect(size: str) -> str:
