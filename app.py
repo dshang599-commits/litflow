@@ -21,68 +21,37 @@ st.set_page_config(
 
 # --- 导入 ---
 from src.session_manager import (
-    init_session,
-    KEY_PAPERS,
-    KEY_API_KEY,
-    KEY_PROVIDER,
-    KEY_MODEL,
-    KEY_OUTPUT_CONFIG,
-    KEY_GENERATED_TEXT,
-    KEY_TOKEN_BUDGET,
-    KEY_EXTRACTION_DONE,
-    KEY_GENERATION_RUNNING,
-    KEY_IMG_PROVIDER,
-    KEY_IMG_API_KEY,
-    KEY_IMG_GENERATED,
-    KEY_IMG_RUNNING,
-    KEY_PAPER_SUMMARIES,
-    KEY_OUTLINE,
-    KEY_ARCHITECTURE_DIAGRAM,
-    KEY_OUTLINE_CONFIRMED,
-    KEY_TRANSLATED_TEXT,
-    KEY_TRANSLATING,
-    KEY_TOTAL_INPUT_TOKENS,
-    KEY_TOTAL_OUTPUT_TOKENS,
+    init_session, KEY_PAPERS, KEY_API_KEY, KEY_PROVIDER, KEY_MODEL,
+    KEY_OUTPUT_CONFIG, KEY_GENERATED_TEXT, KEY_TOKEN_BUDGET,
+    KEY_EXTRACTION_DONE, KEY_GENERATION_RUNNING,
+    KEY_IMG_PROVIDER, KEY_IMG_API_KEY, KEY_IMG_GENERATED, KEY_IMG_RUNNING,
+    KEY_PAPER_SUMMARIES, KEY_OUTLINE, KEY_ARCHITECTURE_DIAGRAM,
+    KEY_OUTLINE_CONFIRMED, KEY_TRANSLATED_TEXT, KEY_TRANSLATING,
+    KEY_TOTAL_INPUT_TOKENS, KEY_TOTAL_OUTPUT_TOKENS,
 )
 from src.pdf_processor import extract_pdf, PaperData
 from src.token_counter import (
-    estimate_tokens,
-    calculate_budget,
-    get_budget_color,
-    format_tokens,
-    MODEL_CONTEXT_LIMITS,
-    FALLBACK_CONTEXT_LIMIT,
+    estimate_tokens, calculate_budget, get_budget_color, format_tokens,
+    MODEL_CONTEXT_LIMITS, FALLBACK_CONTEXT_LIMIT,
 )
 from src.prompt_templates import (
-    OutputConfig,
-    MODE_LABELS,
-    MODE_LABELS_ZH,
-    RESEARCH_FIELDS,
-    FIELD_OPTIONS,
-    FIELD_ENGLISH,
-    FIELD_DEFAULT,
-    build_full_request,
-    build_outline_prompt,
-    build_translate_prompt,
-    get_field_display_name,
-    get_field_category_display_name,
+    OutputConfig, MODE_LABELS, MODE_LABELS_ZH, RESEARCH_FIELDS,
+    FIELD_OPTIONS, FIELD_ENGLISH, FIELD_DEFAULT,
+    build_full_request, build_outline_prompt, build_translate_prompt,
+    get_field_display_name, get_field_category_display_name,
 )
 from src.optimize_prompts import (
-    build_polish_prompt,
-    build_expand_shrink_prompt,
-    build_deai_prompt,
+    build_polish_prompt, build_expand_shrink_prompt, build_deai_prompt,
 )
 from src.config_manager import load_config, save_config, mask_key
 from src.styles import inject_styles
 from src.exporter import export_markdown, export_docx, export_text, export_pdf, export_latex
 from src.image_generator import (
-    get_providers,
-    generate_image,
-    extract_figure_descriptions,
-    build_figure_prompt,
+    get_providers, generate_image, extract_figure_descriptions, build_figure_prompt,
 )
 from src.i18n import t, get_lang
-# Import all provider modules so they self-register into the text_provider registry
+
+# Provider modules self-register into text_provider registry on import
 import src.deepseek_client  # noqa: F811
 import src.claude_client    # noqa: F811
 import src.qwen_client      # noqa: F811
@@ -90,13 +59,16 @@ import src.openai_client    # noqa: F811
 import src.zhipu_client     # noqa: F811
 
 from src.text_provider import (
-    get_text_providers,
-    get_all_models,
-    get_env_var_name,
+    get_text_providers, get_all_models, get_env_var_name,
     get_provider_display_name,
     create_client as unified_create_client,
     stream_generate as unified_stream_generate,
 )
+
+# --- Extracted modules ---
+from src.services.llm import call_llm, track_api_call, render_mermaid
+from src.tabs.upload import render as render_upload
+from src.tabs.configure import render as render_configure
 
 # --- 初始化 ---
 init_session()
@@ -403,106 +375,6 @@ def render_token_gauge():
 
 
 # ============================================================
-# 标签页 1：上传
-# ============================================================
-def render_tab_upload():
-    st.header(t("upload.header"))
-    st.caption(t("upload.caption"))
-
-    uploaded_files = st.file_uploader(
-        t("upload.file_uploader"),
-        type=["pdf"],
-        accept_multiple_files=True,
-        key="pdf_uploader",
-        help=t("upload.file_uploader_help"),
-    )
-
-    if not uploaded_files:
-        st.info(t("upload.no_files"))
-        return
-
-    st.write(t("upload.file_count", count=len(uploaded_files)))
-
-    col1, col2 = st.columns([1, 3])
-    with col1:
-        extract_btn = st.button(t("upload.extract_btn"), type="primary", use_container_width=True)
-
-    if extract_btn:
-        process_pdfs(uploaded_files)
-
-    # 显示提取结果
-    papers = st.session_state[KEY_PAPERS]
-    if papers:
-        st.divider()
-        st.subheader(t("upload.extract_result", count=len(papers)))
-
-        ok = sum(1 for p in papers if not p.error)
-        warn = sum(1 for p in papers if p.warning and not p.error)
-        err = sum(1 for p in papers if p.error)
-
-        cols = st.columns(3)
-        cols[0].metric(t("upload.metric_ok"), f"{ok} {t('upload.metric_ok_unit')}".strip())
-        cols[1].metric(t("upload.metric_warn"), f"{warn} {t('upload.metric_warn_unit')}".strip())
-        cols[2].metric(t("upload.metric_err"), f"{err} {t('upload.metric_err_unit')}".strip())
-
-        if err > 0:
-            with st.expander(t("upload.expander_errors")):
-                for p in papers:
-                    if p.error:
-                        st.warning(f"**{p.filename}**：{p.error}")
-
-        if warn > 0:
-            with st.expander(t("upload.expander_warnings")):
-                for p in papers:
-                    if p.warning and not p.error:
-                        st.info(f"**{p.filename}**：{p.warning}")
-
-
-def process_pdfs(uploaded_files):
-    """批量提取 PDF 文本，带进度条。"""
-    papers = []
-    progress = st.progress(0, t("upload.progress_extracting"))
-    status = st.empty()
-
-    for i, file in enumerate(uploaded_files):
-        status.text(t("upload.progress_processing", name=file.name, i=i+1, total=len(uploaded_files)))
-
-        with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as tmp:
-            tmp.write(file.read())
-            tmp_path = tmp.name
-
-        try:
-            paper = extract_pdf(tmp_path)
-            if paper:
-                paper.token_count = estimate_tokens(paper.full_text)
-                papers.append(paper)
-                status.text(
-                    f"✓ {paper.title[:60]}… — "
-                    f"{paper.page_count} 页，约 {format_tokens(paper.token_count)} tokens"
-                )
-        except Exception as e:
-            papers.append(PaperData(
-                filename=file.name,
-                file_size_kb=0,
-                error=f"提取异常：{e}",
-                selected=False,
-            ))
-        finally:
-            try:
-                os.unlink(tmp_path)
-            except OSError:
-                pass
-
-        progress.progress((i + 1) / len(uploaded_files))
-
-    st.session_state[KEY_PAPERS] = papers
-    st.session_state[KEY_EXTRACTION_DONE] = True
-    status.text(t("upload.extract_done", count=len(papers)))
-    time.sleep(1)
-    status.empty()
-
-
-# ============================================================
 # 标签页 2：审阅论文
 # ============================================================
 def _generate_paper_summary(paper, paper_idx: int, target_lang: str) -> str:
@@ -537,8 +409,8 @@ def _generate_paper_summary(paper, paper_idx: int, target_lang: str) -> str:
     messages = [{"role": "user", "content": prompt}]
 
     try:
-        text = _call_llm(provider, api_key, system, messages, model, max_tokens=1024)
-        _track_api_call(system + prompt, text)
+        text = call_llm(provider, api_key, system, messages, model, max_tokens=1024)
+        track_api_call(system + prompt, text)
         return text
     except Exception as e:
         return f"生成失败: {e}"
@@ -659,198 +531,6 @@ def render_tab_review():
         st.progress(min(pct / 100, 1.0))
         if pct > 90:
             st.error(t("review.token_too_high"))
-
-
-# ============================================================
-# 标签页 3：配置输出
-# ============================================================
-def _extract_format_text(uploaded_file) -> str:
-    """Extract text from an uploaded format requirements file (PDF/Word/TXT)."""
-    import tempfile
-
-    suffix = uploaded_file.name.rsplit(".", 1)[-1].lower() if "." in uploaded_file.name else "txt"
-    with tempfile.NamedTemporaryFile(suffix=f".{suffix}", delete=False) as tmp:
-        tmp.write(uploaded_file.read())
-        tmp_path = tmp.name
-
-    try:
-        if suffix == "txt":
-            return uploaded_file.read().decode("utf-8", errors="replace")
-        elif suffix == "pdf":
-            from src.pdf_processor import extract_pdf
-            paper = extract_pdf(tmp_path)
-            return paper.full_text if paper else ""
-        elif suffix == "docx":
-            from docx import Document
-            doc = Document(tmp_path)
-            return "\n".join(p.text for p in doc.paragraphs)
-    except Exception as e:
-        # Return empty on failure; caller will still show review stage
-        return ""
-    finally:
-        try:
-            os.unlink(tmp_path)
-        except OSError:
-            pass
-
-
-def render_tab_configure():
-    st.header(t("configure.header"))
-    st.caption(t("configure.caption"))
-
-    config = st.session_state[KEY_OUTPUT_CONFIG]
-
-    col1, col2 = st.columns(2)
-
-    with col1:
-        mode_keys = list(MODE_LABELS_ZH.keys())
-        default_mode_idx = mode_keys.index(config.mode) if config.mode in mode_keys else 0
-        config.mode = st.radio(
-            t("configure.mode_label"),
-            options=mode_keys,
-            format_func=lambda k: t(f"configure.mode_{k}"),
-            index=default_mode_idx,
-            help=t("configure.mode_help"),
-        )
-
-        config.language = st.radio(
-            t("configure.language_label"),
-            options=["zh", "en"],
-            format_func=lambda x: t("configure.language_zh") if x == "zh" else t("configure.language_en"),
-            index=0 if config.language == "zh" else 1,
-        )
-
-        # 研究领域选择（大类 → 小类 二级级联）
-        # 初始化 session state
-        if "field_category" not in st.session_state:
-            for cat, subfields in RESEARCH_FIELDS.items():
-                if config.field in subfields:
-                    st.session_state["field_category"] = cat
-                    break
-            else:
-                st.session_state["field_category"] = "工学"
-        if "field_sub" not in st.session_state:
-            st.session_state["field_sub"] = config.field
-
-        categories = list(RESEARCH_FIELDS.keys())
-        cat_idx = categories.index(st.session_state["field_category"]) if st.session_state["field_category"] in categories else 0
-        selected_category = st.selectbox(
-            t("configure.field_category"),
-            options=categories,
-            format_func=lambda c: get_field_category_display_name(c),
-            index=cat_idx,
-            key="field_category_select",
-            help=t("configure.field_category_help"),
-        )
-
-        # 大类变化时同步更新二级选项
-        if selected_category != st.session_state["field_category"]:
-            st.session_state["field_category"] = selected_category
-            new_subfields = RESEARCH_FIELDS.get(selected_category, {})
-            st.session_state["field_sub"] = list(new_subfields.keys())[0] if new_subfields else FIELD_DEFAULT
-            config.field = st.session_state["field_sub"]
-            st.rerun()
-
-        # 二级学科选择
-        subfields = RESEARCH_FIELDS.get(selected_category, {})
-        sub_keys = list(subfields.keys())
-        current_sub = st.session_state["field_sub"]
-        if current_sub not in sub_keys:
-            current_sub = sub_keys[0] if sub_keys else FIELD_DEFAULT
-            st.session_state["field_sub"] = current_sub
-        sub_idx = sub_keys.index(current_sub) if current_sub in sub_keys else 0
-        selected_sub = st.selectbox(
-            t("configure.field_sub"),
-            options=sub_keys,
-            format_func=lambda k: get_field_display_name(k),
-            index=sub_idx,
-            key="field_sub_select",
-            help=t("configure.field_sub_help"),
-        )
-        st.session_state["field_sub"] = selected_sub
-        config.field = selected_sub
-        st.caption(t("configure.field_english", name=FIELD_ENGLISH.get(config.field, '')))
-
-        config.citation_style = st.selectbox(
-            t("configure.citation_style"),
-            options=["numbered", "author_year", "GB/T 7714"],
-            format_func=lambda x: {
-                "numbered": t("configure.citation_numbered"),
-                "author_year": t("configure.citation_author_year"),
-                "GB/T 7714": t("configure.citation_gbt"),
-            }[x],
-            index=0,
-        )
-
-    with col2:
-        config.topic = st.text_input(
-            t("configure.topic"),
-            value=config.topic,
-            placeholder=t("configure.topic_placeholder"),
-            help=t("configure.topic_help"),
-        )
-
-        config.focus_area = st.text_area(
-            t("configure.focus_area"),
-            value=config.focus_area,
-            height=180,
-            placeholder=t("configure.focus_area_placeholder"),
-            help=t("configure.focus_area_help"),
-        )
-
-        config.target_length = st.slider(
-            t("configure.target_length"),
-            min_value=1500,
-            max_value=100000,
-            value=config.target_length,
-            step=1000,
-            help=t("configure.target_length_help"),
-        )
-
-        config.include_tables = st.checkbox(
-            t("configure.include_tables"),
-            value=config.include_tables,
-            help=t("configure.include_tables_help"),
-        )
-
-    # 自定义模式
-    if config.mode == "custom":
-        st.divider()
-        config.custom_instructions = st.text_area(
-            t("configure.custom_instructions"),
-            value=config.custom_instructions,
-            height=200,
-            placeholder=t("configure.custom_placeholder"),
-        )
-
-    st.session_state[KEY_OUTPUT_CONFIG] = config
-
-    # 预览 Token 用量
-    papers = st.session_state[KEY_PAPERS]
-    selected = [p for p in papers if p.selected]
-    if selected:
-        st.divider()
-        st.subheader(t("configure.token_preview"))
-
-        system, user = build_full_request(config.mode, papers, config)
-        budget = calculate_budget(
-            papers, system, user,
-            model=st.session_state[KEY_MODEL],
-            output_max_tokens=min(config.target_length * 3, 32000),
-        )
-        st.session_state[KEY_TOKEN_BUDGET] = budget
-
-        cols = st.columns(4)
-        cols[0].metric(t("configure.token_paper_content"), format_tokens(budget.messages_tokens))
-        cols[1].metric(t("configure.token_system_prompt"), format_tokens(budget.system_prompt_tokens))
-        cols[2].metric(t("configure.token_output_reserved"), format_tokens(budget.output_max_tokens))
-        cols[3].metric(t("configure.token_remaining_space"), format_tokens(budget.remaining),
-                       delta=t("configure.token_used_pct", pct=budget.pct_used))
-
-        if budget.warning == "exceeded":
-            st.error(t("configure.token_exceeded"))
-        elif budget.warning == "critical":
-            st.warning(t("configure.token_critical"))
 
 
 # ============================================================
@@ -995,7 +675,7 @@ def render_tab_generate():
         # 架构图
         with st.expander(t("generate.diagram_expander"), expanded=True):
             if active_diagram:
-                _render_mermaid(active_diagram)
+                render_mermaid(active_diagram)
             else:
                 st.info(t("generate.diagram_not_found"))
 
@@ -1134,85 +814,6 @@ def render_tab_generate():
                 st.session_state[KEY_GENERATED_TEXT] = ""
                 st.rerun()
 
-
-def _track_api_call(input_text: str, output_text: str = ""):
-    """累加 API 调用的 token 消耗到全局计数器。"""
-    import streamlit as st
-    in_tokens = estimate_tokens(input_text)
-    out_tokens = estimate_tokens(output_text) if output_text else 0
-    st.session_state[KEY_TOTAL_INPUT_TOKENS] = st.session_state.get(KEY_TOTAL_INPUT_TOKENS, 0) + in_tokens
-    if out_tokens:
-        st.session_state[KEY_TOTAL_OUTPUT_TOKENS] = st.session_state.get(KEY_TOTAL_OUTPUT_TOKENS, 0) + out_tokens
-    return in_tokens, out_tokens
-
-
-def _call_llm(provider: str, api_key: str, system: str, messages: list, model: str, max_tokens: int = 16000) -> str:
-    """Unified LLM call — create client, stream, join. Used by all generation paths."""
-    client = unified_create_client(provider, api_key)
-    parts = []
-    for chunk in unified_stream_generate(provider, client, system, messages, model, max_tokens):
-        parts.append(chunk)
-    return "".join(parts)
-
-
-def _sanitize_mermaid(code: str) -> str:
-    """Clean AI-generated Mermaid code to avoid common parse errors."""
-    import re
-    # <br> 未闭合导致解析器混乱 → 统一为 <br/>
-    code = re.sub(r'<br\s*/?>', '<br/>', code)
-    # [(...)] 和 ([...]) 节点内的括号会与节点语法冲突 → 转义为 HTML 实体
-    code = re.sub(
-        r'\[\((.*?)\)\]',
-        lambda m: '[(' + m.group(1).replace('(', '&#40;').replace(')', '&#41;') + ')]',
-        code,
-    )
-    code = re.sub(
-        r'\(\[(.*?)\]\)',
-        lambda m: '([' + m.group(1).replace('(', '&#40;').replace(')', '&#41;') + '])',
-        code,
-    )
-    return code
-
-
-def _render_mermaid(code: str, height: int = 480):
-    """用 Mermaid.js CDN 渲染架构图，替代纯文本代码块显示。"""
-    import json
-    safe_code = json.dumps(_sanitize_mermaid(code))
-
-    html_str = f"""<!DOCTYPE html>
-<html>
-<head>
-    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
-    <style>
-        body {{
-            margin: 0; padding: 12px;
-            background: #FAFAFE;
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-        }}
-        #diagram {{ text-align: center; }}
-        #diagram svg {{ max-width: 100%; height: auto; }}
-        #error {{ color: #EF4444; padding: 16px; font-size: 14px; white-space: pre-wrap; display: none; }}
-    </style>
-</head>
-<body>
-    <div id="diagram"></div>
-    <div id="error"></div>
-    <script>
-        mermaid.initialize({{ startOnLoad: false, theme: 'default', securityLevel: 'loose' }});
-        (async () => {{
-            try {{
-                const {{ svg }} = await mermaid.render('mermaid-out', {safe_code});
-                document.getElementById('diagram').innerHTML = svg;
-            }} catch (e) {{
-                document.getElementById('error').style.display = 'block';
-                document.getElementById('error').textContent = '\\u26a0\\ufe0f Diagram render error: ' + e.message;
-            }}
-        }})();
-    </script>
-</html>"""
-    st.components.v1.html(html_str, height=height, scrolling=True)
-
-
 def _regenerate_outline_with_feedback(papers, config, api_key, provider, old_outline, old_diagram, feedback):
     """根据用户反馈重新生成大纲。注意：不要在函数内修改 KEY_GENERATION_RUNNING！"""
     try:
@@ -1232,8 +833,8 @@ def _regenerate_outline_with_feedback(papers, config, api_key, provider, old_out
         model = st.session_state[KEY_MODEL]
         full_text = ""
 
-        full_text = _call_llm(provider, api_key, system, messages, model, max_tokens=4096)
-        _track_api_call(system + prompt, full_text)
+        full_text = call_llm(provider, api_key, system, messages, model, max_tokens=4096)
+        track_api_call(system + prompt, full_text)
 
         new_diagram = ""
         mermaid_match = re.search(r'```mermaid\s*\n(.*?)```', full_text, re.DOTALL)
@@ -1262,8 +863,8 @@ def _run_outline_generation(papers, config, api_key, provider):
 
     full_text = ""
 
-    full_text = _call_llm(provider, api_key, system, messages, model, max_tokens=4096)
-    _track_api_call(system + prompt, full_text)
+    full_text = call_llm(provider, api_key, system, messages, model, max_tokens=4096)
+    track_api_call(system + prompt, full_text)
 
     st.session_state[KEY_OUTLINE] = full_text
 
@@ -1318,7 +919,7 @@ def _run_generation_with_outline(papers, config, api_key, provider, outline):
 
     placeholder.markdown(full_text)
     st.markdown("</div>", unsafe_allow_html=True)
-    _track_api_call(system_prompt + user_prompt, full_text)
+    track_api_call(system_prompt + user_prompt, full_text)
     st.session_state[KEY_GENERATED_TEXT] = full_text
     st.session_state["_gen_partial"] = ""  # 清除部分保存
 
@@ -1364,8 +965,8 @@ def _parse_format_with_ai(format_text: str) -> dict | None:
     messages = [{"role": "user", "content": prompt}]
 
     try:
-        raw = _call_llm(provider, api_key, system, messages, model, max_tokens=1024)
-        _track_api_call(system + prompt, raw)
+        raw = call_llm(provider, api_key, system, messages, model, max_tokens=1024)
+        track_api_call(system + prompt, raw)
 
         # Extract JSON from response
         import json, re
@@ -1537,7 +1138,7 @@ def render_tab_export():
                 try:
                     prompt = build_polish_prompt(text, field_name, config.language)
                     system = f"你是{field_name}领域的资深学术编辑。请按要求润色文本。"
-                    new_text = _call_llm(provider, api_key, system, [{"role":"user","content":prompt}], model, max_tokens=16000)
+                    new_text = call_llm(provider, api_key, system, [{"role":"user","content":prompt}], model, max_tokens=16000)
                     if new_text.strip():
                         st.session_state[KEY_GENERATED_TEXT] = new_text
                         st.success(t("optimize.done", operation="润色完成" if get_lang()=="zh" else "Polish", chars=len(new_text)))
@@ -1555,7 +1156,7 @@ def render_tab_export():
                                "- 合并同类：将表达相近的句子合并，避免重复论证")
                     prompt = build_expand_shrink_prompt(text, field_name, config.language, "缩写精简", target, strategy)
                     system = f"你是{field_name}领域的资深编辑。"
-                    new_text = _call_llm(provider, api_key, system, [{"role":"user","content":prompt}], model, max_tokens=16000)
+                    new_text = call_llm(provider, api_key, system, [{"role":"user","content":prompt}], model, max_tokens=16000)
                     if new_text.strip():
                         st.session_state[KEY_GENERATED_TEXT] = new_text
                         st.success(t("optimize.done", operation="缩写完成" if get_lang()=="zh" else "Shrink", chars=len(new_text)))
@@ -1573,7 +1174,7 @@ def render_tab_export():
                                "- 适度重复核心观点：在不同章节用不同角度重申创新点")
                     prompt = build_expand_shrink_prompt(text, field_name, config.language, "扩写丰富", target, strategy)
                     system = f"你是{field_name}领域的资深学者。"
-                    new_text = _call_llm(provider, api_key, system, [{"role":"user","content":prompt}], model, max_tokens=16000)
+                    new_text = call_llm(provider, api_key, system, [{"role":"user","content":prompt}], model, max_tokens=16000)
                     if new_text.strip():
                         st.session_state[KEY_GENERATED_TEXT] = new_text
                         st.success(t("optimize.done", operation="扩写完成" if get_lang()=="zh" else "Expand", chars=len(new_text)))
@@ -1587,7 +1188,7 @@ def render_tab_export():
                 try:
                     prompt = build_deai_prompt(text, field_name, config.language)
                     system = f"你是严格的学术论文质检员。请检测并消除文本中的AI写作痕迹。"
-                    new_text = _call_llm(provider, api_key, system, [{"role":"user","content":prompt}], model, max_tokens=16000)
+                    new_text = call_llm(provider, api_key, system, [{"role":"user","content":prompt}], model, max_tokens=16000)
                     if new_text.strip():
                         st.session_state[KEY_GENERATED_TEXT] = new_text
                         st.success(t("optimize.done", operation="去AI完成" if get_lang()=="zh" else "De-AI", chars=len(new_text)))
@@ -1798,8 +1399,8 @@ def _extract_terms(text: str, target_lang: str, provider: str, api_key: str, mod
     system = "你是一个专业的双语术语提取工具。只输出术语对照表，不要额外说明。"
     messages = [{"role": "user", "content": term_prompt}]
     try:
-        raw = _call_llm(provider, api_key, system, messages, model, max_tokens=2048)
-        _track_api_call(system + term_prompt, raw)
+        raw = call_llm(provider, api_key, system, messages, model, max_tokens=2048)
+        track_api_call(system + term_prompt, raw)
         if not raw or not raw.strip():
             return "（AI 未返回术语，请手动输入。格式：原文术语 → 译文术语）"
         separators = ("→", "->", "：", ":", "=", chr(9))
@@ -2108,7 +1709,7 @@ def render_tab_translate():
                 messages = [{"role": "user", "content": prompt}]
 
                 try:
-                    chunk_result = _call_llm(provider, api_key, system, messages, model, max_tokens=12000)
+                    chunk_result = call_llm(provider, api_key, system, messages, model, max_tokens=12000)
 
                     if not chunk_result.strip():
                         raise RuntimeError(f"第 {i+1} 段返回空内容。")
@@ -2118,7 +1719,7 @@ def render_tab_translate():
                         chunk_result = _restore_tables(chunk_result, table_map)
 
                     translated_chunks.append(chunk_result)
-                    _track_api_call(system + prompt, chunk_result)
+                    track_api_call(system + prompt, chunk_result)
                     previous_context = chunk_result
 
                 except Exception as chunk_err:
@@ -2353,11 +1954,11 @@ def main():
     ])
 
     with tabs[0]:
-        render_tab_upload()
+        render_upload()
     with tabs[1]:
         render_tab_review()
     with tabs[2]:
-        render_tab_configure()
+        render_configure()
     with tabs[3]:
         render_tab_generate()
     with tabs[4]:
