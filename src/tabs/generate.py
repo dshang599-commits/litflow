@@ -6,7 +6,7 @@ from src.session_manager import (
     KEY_PAPERS, KEY_API_KEY, KEY_PROVIDER, KEY_MODEL,
     KEY_OUTPUT_CONFIG, KEY_GENERATED_TEXT, KEY_TOKEN_BUDGET,
     KEY_GENERATION_RUNNING, KEY_OUTLINE, KEY_ARCHITECTURE_DIAGRAM,
-    KEY_OUTLINE_CONFIRMED,
+    KEY_OUTLINE_CONFIRMED, KEY_ACTIVE_OUTLINE, KEY_ACTIVE_DIAGRAM, KEY_OUTLINE_EDIT_MODE,
 )
 from src.prompt_templates import (
     MODE_LABELS_ZH, FIELD_OPTIONS, build_full_request, build_outline_prompt,
@@ -113,36 +113,36 @@ def render():
         outline_text = outline_text.strip()
 
         # 当前生效的大纲（可能是用户编辑过的）
-        active_outline = st.session_state.get("active_outline", outline_text)
-        active_diagram = st.session_state.get("active_diagram", mermaid_code)
+        active_outline = st.session_state.get(KEY_ACTIVE_OUTLINE, outline_text)
+        active_diagram = st.session_state.get(KEY_ACTIVE_DIAGRAM, mermaid_code)
 
         # ---- 操作按钮（先放按钮，用户进来了直接能看到）----
-        edit_mode = st.session_state.get("outline_edit_mode", "")
+        edit_mode = st.session_state.get(KEY_OUTLINE_EDIT_MODE, "")
 
         st.info(t("generate.outline_review_tip"))
         col1, col2, col3 = st.columns(3)
         with col1:
             if edit_mode != "manual":
                 if st.button(t("generate.outline_edit_manual"), use_container_width=True):
-                    st.session_state["outline_edit_mode"] = "manual"
+                    st.session_state[KEY_OUTLINE_EDIT_MODE] = "manual"
                     st.session_state["manual_outline"] = active_outline
                     st.rerun()
         with col2:
             if edit_mode != "ai":
                 if st.button(t("generate.outline_regen_ai"), use_container_width=True):
-                    st.session_state["outline_edit_mode"] = "ai"
+                    st.session_state[KEY_OUTLINE_EDIT_MODE] = "ai"
                     st.rerun()
         with col3:
             if st.button(t("generate.outline_confirm_btn"), type="primary", use_container_width=True):
                 if edit_mode == "manual":
                     active_outline = st.session_state.get("manual_outline", active_outline)
-                st.session_state["active_outline"] = active_outline
-                st.session_state["active_diagram"] = active_diagram
+                st.session_state[KEY_ACTIVE_OUTLINE] = active_outline
+                st.session_state[KEY_ACTIVE_DIAGRAM] = active_diagram
                 st.session_state[KEY_OUTLINE] = active_outline
                 st.session_state[KEY_ARCHITECTURE_DIAGRAM] = active_diagram
                 st.session_state[KEY_OUTLINE_CONFIRMED] = True
                 st.session_state[KEY_GENERATED_TEXT] = ""
-                st.session_state["outline_edit_mode"] = ""
+                st.session_state[KEY_OUTLINE_EDIT_MODE] = ""
                 st.rerun()
 
         st.divider()
@@ -168,17 +168,17 @@ def render():
                 height=400,
                 label_visibility="collapsed",
             )
-            st.session_state["active_outline"] = edited
+            st.session_state[KEY_ACTIVE_OUTLINE] = edited
             c1, c2 = st.columns(2)
             with c1:
                 if st.button(t("generate.save_changes"), use_container_width=True):
-                    st.session_state["active_outline"] = edited
+                    st.session_state[KEY_ACTIVE_OUTLINE] = edited
                     st.session_state[KEY_OUTLINE] = edited
-                    st.session_state["outline_edit_mode"] = ""
+                    st.session_state[KEY_OUTLINE_EDIT_MODE] = ""
                     st.rerun()
             with c2:
                 if st.button(t("generate.cancel_edit"), use_container_width=True):
-                    st.session_state["outline_edit_mode"] = ""
+                    st.session_state[KEY_OUTLINE_EDIT_MODE] = ""
                     st.rerun()
 
         # ---- AI 重新生成模式 ----
@@ -199,11 +199,11 @@ def render():
                             papers, config, api_key, provider,
                             active_outline, active_diagram, mod_req,
                         )
-                        st.session_state["outline_edit_mode"] = ""
+                        st.session_state[KEY_OUTLINE_EDIT_MODE] = ""
                         st.rerun()
             with c2:
                 if st.button(t("generate.cancel_edit"), use_container_width=True):
-                    st.session_state["outline_edit_mode"] = ""
+                    st.session_state[KEY_OUTLINE_EDIT_MODE] = ""
                     st.rerun()
 
         # 重置按钮
@@ -326,8 +326,8 @@ def _regenerate_outline_with_feedback(papers, config, api_key, provider, old_out
 
         st.session_state[KEY_OUTLINE] = new_outline.strip()
         st.session_state[KEY_ARCHITECTURE_DIAGRAM] = new_diagram
-        st.session_state.pop("active_outline", None)
-        st.session_state.pop("active_diagram", None)
+        st.session_state.pop(KEY_ACTIVE_OUTLINE, None)
+        st.session_state.pop(KEY_ACTIVE_DIAGRAM, None)
 
     except Exception as e:
         st.error(t("generate.ai_regen_failed", error=e))
@@ -350,7 +350,7 @@ def _run_outline_generation(papers, config, api_key, provider):
 
 def _run_generation_with_outline(papers, config, api_key, provider, outline):
     """基于确认的大纲生成正文，流式输出到页面。"""
-    format_req = st.session_state.get("format_requirements", "")
+    format_req = st.session_state.get(KEY_FORMAT_REQUIREMENTS, "")
     system_prompt, user_prompt = build_full_request(
         config.mode, papers, config,
         format_requirements=format_req,

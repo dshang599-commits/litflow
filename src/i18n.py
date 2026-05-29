@@ -7,6 +7,7 @@ Usage:
 """
 
 import streamlit as st
+from src.session_manager import KEY_LANGUAGE
 
 TRANSLATIONS = {
     # ===== 品牌栏 / Brand Bar =====
@@ -792,8 +793,8 @@ FIELD_NAMES_EN = {
 def get_lang() -> str:
     """Get current UI language from session state. Defaults to 'zh'."""
     if "language" not in st.session_state:
-        st.session_state["language"] = "zh"
-    return st.session_state["language"]
+        st.session_state[KEY_LANGUAGE] = "zh"
+    return st.session_state[KEY_LANGUAGE]
 
 
 def t(key: str, **kwargs) -> str:

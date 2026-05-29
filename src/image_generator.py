@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from typing import Optional
 
 import streamlit as st
+from src.session_manager import KEY_LANGUAGE
 
 
 # --- Provider metadata ---
@@ -117,7 +118,7 @@ _PROVIDER_DEFS = {
 def _get_lang() -> str:
     """Get current UI language, defaults to 'zh'."""
     try:
-        return st.session_state.get("language", "zh")
+        return st.session_state.get(KEY_LANGUAGE, "zh")
     except Exception:
         return "zh"
 

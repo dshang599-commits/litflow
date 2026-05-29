@@ -27,6 +27,18 @@ KEY_TRANSLATING = "translating"
 # 全局 Token 消耗追踪
 KEY_TOTAL_INPUT_TOKENS = "total_input_tokens"
 KEY_TOTAL_OUTPUT_TOKENS = "total_output_tokens"
+# UI & User preferences
+KEY_LANGUAGE = "language"
+KEY_REMEMBER = "remember"
+KEY_FIELD_CATEGORY = "field_category"
+KEY_FIELD_SUB = "field_sub"
+# Outline editing
+KEY_ACTIVE_OUTLINE = "active_outline"
+KEY_ACTIVE_DIAGRAM = "active_diagram"
+KEY_OUTLINE_EDIT_MODE = "outline_edit_mode"
+# Export formatting
+KEY_FORMAT_PARAMS = "format_params"
+KEY_FORMAT_REQUIREMENTS = "format_requirements"
 
 
 def init_session():

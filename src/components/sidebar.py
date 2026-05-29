@@ -5,7 +5,7 @@ from src.i18n import t, get_lang
 from src.session_manager import (
     KEY_PAPERS, KEY_API_KEY, KEY_PROVIDER, KEY_MODEL,
     KEY_TOKEN_BUDGET, KEY_IMG_PROVIDER, KEY_IMG_API_KEY,
-    KEY_TOTAL_INPUT_TOKENS, KEY_TOTAL_OUTPUT_TOKENS,
+    KEY_TOTAL_INPUT_TOKENS, KEY_TOTAL_OUTPUT_TOKENS, KEY_REMEMBER, KEY_LANGUAGE,
 )
 from src.token_counter import (
     estimate_tokens, calculate_budget, get_budget_color,
@@ -49,7 +49,7 @@ def _render_api_key_input(provider: str, key_id: str, label_map: dict, placehold
     placeholder = placeholder_map.get(provider, "输入 API Key…")
     help_text = help_map.get(provider, "")
 
-    remember_on = st.session_state.get("remember", False)
+    remember_on = st.session_state.get(KEY_REMEMBER, False)
     has_saved_key = bool(current_key)
 
     if remember_on and has_saved_key and not st.session_state.get(edit_key, False):
@@ -94,7 +94,7 @@ def _auto_save_config():
         "text_model": st.session_state[KEY_MODEL],
         "img_provider": st.session_state[KEY_IMG_PROVIDER],
         "img_api_key": st.session_state[KEY_IMG_API_KEY],
-        "remember": st.session_state.get("remember", False),
+        "remember": st.session_state.get(KEY_REMEMBER, False),
     }
     save_config(config)
 
@@ -196,10 +196,10 @@ def render_sidebar():
     st.sidebar.divider()
     remember = st.sidebar.checkbox(
         t("sidebar.remember"),
-        value=st.session_state.get("remember", False),
+        value=st.session_state.get(KEY_REMEMBER, False),
         help=t("sidebar.remember_help"),
     )
-    st.session_state["remember"] = remember
+    st.session_state[KEY_REMEMBER] = remember
 
     # 状态改变时自动保存配置
     _auto_save_config()

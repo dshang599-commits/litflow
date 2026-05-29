@@ -28,7 +28,7 @@ import src.openai_client    # noqa: F811
 import src.zhipu_client     # noqa: F811
 
 # --- Load saved config ---
-from src.session_manager import KEY_PROVIDER, KEY_MODEL, KEY_API_KEY, KEY_IMG_PROVIDER, KEY_IMG_API_KEY
+from src.session_manager import KEY_PROVIDER, KEY_MODEL, KEY_API_KEY, KEY_IMG_PROVIDER, KEY_IMG_API_KEY, KEY_REMEMBER
 from src.config_manager import load_config
 
 _saved = load_config()
@@ -36,8 +36,8 @@ st.session_state[KEY_PROVIDER] = _saved.get("text_provider", st.session_state[KE
 st.session_state[KEY_MODEL] = _saved.get("text_model", st.session_state[KEY_MODEL])
 st.session_state[KEY_IMG_PROVIDER] = _saved.get("img_provider", st.session_state[KEY_IMG_PROVIDER])
 if "remember" not in st.session_state:
-    st.session_state["remember"] = _saved.get("remember", False)
-if _saved.get("remember"):
+    st.session_state[KEY_REMEMBER] = _saved.get(KEY_REMEMBER, False)
+if _saved.get(KEY_REMEMBER):
     if _saved.get("text_api_key") and not st.session_state[KEY_API_KEY]:
         st.session_state[KEY_API_KEY] = _saved["text_api_key"]
     if _saved.get("img_api_key") and not st.session_state[KEY_IMG_API_KEY]:

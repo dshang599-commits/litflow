@@ -474,7 +474,7 @@ def get_field_display_name(key: str) -> str:
     """Get field display name based on current UI language."""
     try:
         import streamlit as st
-        lang = st.session_state.get("language", "zh")
+        lang = st.session_state.get(KEY_LANGUAGE, "zh")
     except Exception:
         lang = "zh"
     if lang == "en":
@@ -486,7 +486,7 @@ def get_field_category_display_name(cat_zh: str) -> str:
     """Get field category display name based on current UI language."""
     try:
         import streamlit as st
-        lang = st.session_state.get("language", "zh")
+        lang = st.session_state.get(KEY_LANGUAGE, "zh")
     except Exception:
         lang = "zh"
     if lang == "en":

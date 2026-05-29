@@ -114,7 +114,7 @@ def save_config(config: dict) -> None:
     config = config or {}
     data = {}
 
-    if config.get("remember", False):
+    if config.get(KEY_REMEMBER, False):
         data["text_provider"] = config.get("text_provider", DEFAULT_CONFIG["text_provider"])
         data["text_api_key"] = _encrypt_key(config.get("text_api_key", ""))
         data["text_model"] = config.get("text_model", DEFAULT_CONFIG["text_model"])

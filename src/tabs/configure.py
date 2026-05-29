@@ -4,7 +4,7 @@ import streamlit as st
 
 from src.i18n import t
 from src.session_manager import (
-    KEY_PAPERS, KEY_OUTPUT_CONFIG, KEY_TOKEN_BUDGET, KEY_MODEL,
+    KEY_PAPERS, KEY_OUTPUT_CONFIG, KEY_TOKEN_BUDGET, KEY_MODEL, KEY_FIELD_CATEGORY, KEY_FIELD_SUB,
 )
 from src.token_counter import format_tokens, calculate_budget, MODEL_CONTEXT_LIMITS, FALLBACK_CONTEXT_LIMIT
 from src.prompt_templates import (
@@ -41,40 +41,40 @@ def render():
         if "field_category" not in st.session_state:
             for cat, subfields in RESEARCH_FIELDS.items():
                 if config.field in subfields:
-                    st.session_state["field_category"] = cat
+                    st.session_state[KEY_FIELD_CATEGORY] = cat
                     break
             else:
-                st.session_state["field_category"] = "工学"
+                st.session_state[KEY_FIELD_CATEGORY] = "工学"
         if "field_sub" not in st.session_state:
-            st.session_state["field_sub"] = config.field
+            st.session_state[KEY_FIELD_SUB] = config.field
 
         categories = list(RESEARCH_FIELDS.keys())
-        cat_idx = categories.index(st.session_state["field_category"]) if st.session_state["field_category"] in categories else 0
+        cat_idx = categories.index(st.session_state[KEY_FIELD_CATEGORY]) if st.session_state[KEY_FIELD_CATEGORY] in categories else 0
         selected_category = st.selectbox(
             t("configure.field_category"), options=categories,
             format_func=lambda c: get_field_category_display_name(c),
             index=cat_idx, key="field_category_select", help=t("configure.field_category_help"),
         )
-        if selected_category != st.session_state["field_category"]:
-            st.session_state["field_category"] = selected_category
+        if selected_category != st.session_state[KEY_FIELD_CATEGORY]:
+            st.session_state[KEY_FIELD_CATEGORY] = selected_category
             new_subfields = RESEARCH_FIELDS.get(selected_category, {})
-            st.session_state["field_sub"] = list(new_subfields.keys())[0] if new_subfields else FIELD_DEFAULT
-            config.field = st.session_state["field_sub"]
+            st.session_state[KEY_FIELD_SUB] = list(new_subfields.keys())[0] if new_subfields else FIELD_DEFAULT
+            config.field = st.session_state[KEY_FIELD_SUB]
             st.rerun()
 
         subfields = RESEARCH_FIELDS.get(selected_category, {})
         sub_keys = list(subfields.keys())
-        current_sub = st.session_state["field_sub"]
+        current_sub = st.session_state[KEY_FIELD_SUB]
         if current_sub not in sub_keys:
             current_sub = sub_keys[0] if sub_keys else FIELD_DEFAULT
-            st.session_state["field_sub"] = current_sub
+            st.session_state[KEY_FIELD_SUB] = current_sub
         sub_idx = sub_keys.index(current_sub) if current_sub in sub_keys else 0
         selected_sub = st.selectbox(
             t("configure.field_sub"), options=sub_keys,
             format_func=lambda k: get_field_display_name(k),
             index=sub_idx, key="field_sub_select", help=t("configure.field_sub_help"),
         )
-        st.session_state["field_sub"] = selected_sub
+        st.session_state[KEY_FIELD_SUB] = selected_sub
         config.field = selected_sub
         st.caption(t("configure.field_english", name=FIELD_ENGLISH.get(config.field, '')))
 

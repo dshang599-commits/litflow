@@ -6,7 +6,7 @@ from src.i18n import t, get_lang
 from src.session_manager import (
     KEY_PAPERS, KEY_API_KEY, KEY_PROVIDER, KEY_MODEL,
     KEY_OUTPUT_CONFIG, KEY_GENERATED_TEXT,
-    KEY_IMG_API_KEY, KEY_IMG_PROVIDER, KEY_IMG_GENERATED, KEY_IMG_RUNNING,
+    KEY_IMG_API_KEY, KEY_IMG_PROVIDER, KEY_IMG_GENERATED, KEY_IMG_RUNNING, KEY_FORMAT_PARAMS, KEY_FORMAT_REQUIREMENTS,
 )
 from src.token_counter import format_tokens
 from src.prompt_templates import FIELD_OPTIONS, FIELD_ENGLISH
@@ -114,9 +114,9 @@ def render():
     st.subheader(t("export.format_section"))
 
     if "format_params" not in st.session_state:
-        st.session_state["format_params"] = None
+        st.session_state[KEY_FORMAT_PARAMS] = None
     if "format_requirements" not in st.session_state:
-        st.session_state["format_requirements"] = ""
+        st.session_state[KEY_FORMAT_REQUIREMENTS] = ""
 
     # 格式要求文件上传
     format_file = st.file_uploader(
@@ -129,33 +129,33 @@ def render():
     if format_file is not None:
         format_text = _extract_format_text(format_file)
         if format_text:
-            st.session_state["format_requirements"] = format_text[:200000]
-            st.success(t("export.format_loaded", chars=len(st.session_state["format_requirements"])))
+            st.session_state[KEY_FORMAT_REQUIREMENTS] = format_text[:200000]
+            st.success(t("export.format_loaded", chars=len(st.session_state[KEY_FORMAT_REQUIREMENTS])))
             with st.expander(t("export.format_preview")):
-                st.text(st.session_state["format_requirements"][:1500])
+                st.text(st.session_state[KEY_FORMAT_REQUIREMENTS][:1500])
         else:
             st.warning(t("export.format_unrecognized"))
 
     # 解析格式按钮
-    if st.session_state["format_requirements"] and not st.session_state["format_params"]:
+    if st.session_state[KEY_FORMAT_REQUIREMENTS] and not st.session_state[KEY_FORMAT_PARAMS]:
         if st.button(t("export.parse_format_btn"), type="secondary"):
             with st.spinner(t("export.parsing_format")):
-                parsed = _parse_format_with_ai(st.session_state["format_requirements"])
+                parsed = _parse_format_with_ai(st.session_state[KEY_FORMAT_REQUIREMENTS])
                 if parsed:
-                    st.session_state["format_params"] = parsed
+                    st.session_state[KEY_FORMAT_PARAMS] = parsed
                     st.rerun()
 
     # 显示已解析的格式参数
-    if st.session_state["format_params"]:
-        fp = st.session_state["format_params"]
+    if st.session_state[KEY_FORMAT_PARAMS]:
+        fp = st.session_state[KEY_FORMAT_PARAMS]
         st.success(t("export.format_ready"))
         with st.expander(t("export.view_format_params")):
             st.json(fp)
         if st.button(t("export.clear_format_btn")):
-            st.session_state["format_params"] = None
-            st.session_state["format_requirements"] = ""
+            st.session_state[KEY_FORMAT_PARAMS] = None
+            st.session_state[KEY_FORMAT_REQUIREMENTS] = ""
             st.rerun()
-    elif st.session_state["format_requirements"]:
+    elif st.session_state[KEY_FORMAT_REQUIREMENTS]:
         st.info(t("export.format_click_hint"))
 
     # ===== 图片生成 =====
@@ -326,7 +326,7 @@ def render():
     col1, col2, col3, col4, col5 = st.columns(5)
 
     date_str = datetime.now().strftime('%Y%m%d')
-    fp = st.session_state.get("format_params")  # 格式参数
+    fp = st.session_state.get(KEY_FORMAT_PARAMS)  # 格式参数
     base_filename = t("export.filename_literature_review")
 
     with col1:
