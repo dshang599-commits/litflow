@@ -3,6 +3,8 @@
 import json
 import os
 import base64
+
+from src.session_manager import KEY_REMEMBER
 import stat
 from pathlib import Path
 
