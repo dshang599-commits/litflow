@@ -500,6 +500,89 @@ hr {
 .litflow-card-raised:hover {
     box-shadow: 0 4px 16px rgba(0,0,0,0.06), 0 2px 4px rgba(0,0,0,0.04);
 }
+
+/* ===== 无障碍: 焦点指示器 (Critical) ===== */
+*:focus-visible {
+    outline: 2px solid #2563EB !important;
+    outline-offset: 2px !important;
+    border-radius: 4px;
+}
+/* Streamlit 原生按钮/输入框已有焦点样式, 不覆盖 */
+.stButton > button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+    outline: 2px solid #2563EB !important;
+    outline-offset: 2px !important;
+}
+
+/* ===== 无障碍: 尊重用户动画偏好 ===== */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+    .litflow-pulse-dot { animation: none !important; opacity: 1; }
+    .litflow-generating-box::before { animation: none !important; }
+    .litflow-typing { animation: none !important; border-right-color: transparent; }
+}
+
+/* ===== 响应式: 平板 (≤768px) ===== */
+@media (max-width: 768px) {
+    [data-testid="stAppViewContainer"] > .main > .block-container {
+        max-width: 100%;
+        padding: 0.75rem 0.75rem 1.5rem;
+    }
+    h1 { font-size: 1.5rem !important; }
+    h2 { font-size: 1.15rem !important; }
+    h3 { font-size: 1rem !important; }
+    .litflow-brand-bar {
+        flex-direction: column; gap: 6px; padding: 12px 16px;
+    }
+    .litflow-steps {
+        flex-wrap: wrap; gap: 4px; padding: 10px 6px;
+    }
+    .litflow-step {
+        font-size: 0.78rem; padding: 4px 6px;
+    }
+    .litflow-step .step-num {
+        width: 22px; height: 22px; font-size: 0.7rem;
+    }
+    .litflow-step-arrow { display: none; }
+    .stButton > button {
+        padding: 0.4rem 1rem !important;
+        font-size: 0.82rem !important;
+    }
+    /* 指标卡片堆叠 */
+    [data-testid="stMetric"] {
+        padding: 0.75rem;
+    }
+}
+
+/* ===== 响应式: 手机 (≤480px) ===== */
+@media (max-width: 480px) {
+    .litflow-brand-bar { padding: 10px 12px; border-radius: 10px; }
+    .litflow-brand-bar .logo { font-size: 1.2rem; }
+    .litflow-brand-bar .tagline { font-size: 0.75rem; }
+    .litflow-steps { padding: 8px 2px; }
+    .litflow-step { font-size: 0.7rem; padding: 3px 4px; }
+    .litflow-step .step-num { width: 18px; height: 18px; font-size: 0.65rem; }
+    .litflow-generating-box { padding: 16px; }
+}
+
+/* ===== 打印优化 ===== */
+@media print {
+    [data-testid="stSidebar"],
+    .litflow-brand-bar,
+    .litflow-steps,
+    .stButton,
+    header { display: none !important; }
+    [data-testid="stAppViewContainer"] > .main > .block-container {
+        max-width: 100%; padding: 0;
+    }
+    body { background: white; color: black; }
+}
 """
 
 
