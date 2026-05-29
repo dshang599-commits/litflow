@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LitFlow v1.4 — Architecture Review</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<style>
+  :root { --blue: #2563EB; --red: #EF4444; --amber: #F59E0B; --green: #10B981; --slate: #1E293B; --muted: #64748B; --border: #E2E8F0; --bg: #F8FAFC; --card: #FFFFFF; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, 'PingFang SC', sans-serif; background: var(--bg); color: var(--slate); line-height: 1.7; }
+  .container { max-width: 1000px; margin: 0 auto; padding: 40px 24px; }
+  header { background: linear-gradient(135deg, #1E40AF, #3B82F6); color: white; padding: 48px 24px; text-align: center; margin-bottom: 40px; }
+  header h1 { font-size: 2rem; font-weight: 700; }
+  header p { opacity: 0.85; margin-top: 8px; font-size: 1.05rem; }
+  .scoreboard { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 40px; }
+  .score { background: var(--card); border-radius: 12px; padding: 20px; text-align: center; border: 1px solid var(--border); }
+  .score .num { font-size: 2rem; font-weight: 700; }
+  .score .label { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+  .card { background: var(--card); border-radius: 12px; padding: 28px; margin-bottom: 24px; border: 1px solid var(--border); }
+  .card h2 { font-size: 1.25rem; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 0.75rem; font-weight: 600; }
+  .badge-strong { background: #FEE2E2; color: var(--red); }
+  .badge-explore { background: #FEF3C7; color: #D97706; }
+  .badge-speculative { background: #DBEAFE; color: var(--blue); }
+  .files { font-family: ui-monospace, monospace; font-size: 0.82rem; color: var(--muted); margin-bottom: 12px; }
+  .problem, .solution, .benefits { margin: 10px 0; padding: 10px 16px; border-radius: 8px; font-size: 0.92rem; }
+  .problem { background: #FEF2F2; border-left: 3px solid var(--red); }
+  .solution { background: #ECFDF5; border-left: 3px solid var(--green); }
+  .benefits { background: #EFF6FF; border-left: 3px solid var(--blue); }
+  .before-after { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  .ba-box { border: 2px dashed var(--border); border-radius: 10px; padding: 16px; }
+  .ba-box h4 { font-size: 0.85rem; margin-bottom: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .ba-box.bad { border-color: #FCA5A5; background: #FEF2F2; }
+  .ba-box.good { border-color: #6EE7B7; background: #ECFDF5; }
+  .mermaid { background: white; border-radius: 8px; padding: 16px; margin: 12px 0; text-align: center; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.9rem; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  th { background: #F1F5F9; font-weight: 600; color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px; }
+  .depth-bar { height: 6px; border-radius: 3px; background: var(--border); margin-top: 4px; }
+  .depth-bar-fill { height: 100%; border-radius: 3px; }
+  @media (max-width: 640px) { .scoreboard { grid-template-columns: 1fr 1fr; } .before-after { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>LitFlow v1.4 — Architecture Review</h1>
+  <p>Improve Codebase Architecture · 深度模块分析 · 重构路线图</p>
+</header>
+
+<div class="container">
+
+<!-- ====== Scoreboard ====== -->
+<div class="scoreboard">
+  <div class="score"><div class="num" style="color:var(--red)">2</div><div class="label">严重架构问题</div></div>
+  <div class="score"><div class="num" style="color:var(--amber)">4</div><div class="label">值得探索的优化</div></div>
+  <div class="score"><div class="num" style="color:var(--blue)">3</div><div class="label">推测性优化</div></div>
+  <div class="score"><div class="num" style="color:var(--green)">5</div><div class="label">做得好的模块</div></div>
+</div>
+
+<!-- ====== 候选 1: 巨石 app.py ====== -->
+<div class="card">
+  <h2>🔴 候选 1: app.py 巨石 <span class="badge badge-strong">Strong</span></h2>
+  <div class="files">📄 app.py (2379 lines) — 包含 6 个 Tab 渲染、侧边栏、品牌栏、免责声明、Mermaid 渲染、API 调用逻辑</div>
+
+  <div class="problem">
+    <strong>问题：</strong>删除测试 — 如果删掉 app.py，整个应用消失。但这 2379 行里有 6 个独立 Tab、7 个辅助函数（_call_llm, _sanitize_mermaid, _render_mermaid, _track_api_call 等）、3 个生命周期函数（_render_brand_bar, _render_disclaimer, main）。单体文件没有 <strong>Locality</strong>——改翻译 Tab 需要编辑同一个文件里的侧边栏代码，风险不隔离。
+  </div>
+
+  <div class="solution">
+    <strong>方案：</strong>按 Tab 垂直拆分。app.py 瘦身为 ~150 行路由器。每个 Tab 独立为一个模块（~200-400 行），有自己的 interface（一个 render 函数）。组件（侧边栏、品牌栏、Token 仪表盘）也独立。
+  </div>
+
+  <div class="benefits">
+    <strong>收益：</strong>Locality ↑ — 修复翻译 Tab 的 bug 只需动 translate.py，不 touch 生成/导出/上传。Testability ↑ — 每个 Tab 的 render 函数可以独立测试（只需 mock st.session_state）。AI-navigability ↑ — CC 打开 src/tabs/translate.py 立即看到 200 行翻译逻辑，不用在 2379 行里搜。
+  </div>
+
+  <div class="before-after">
+    <div class="ba-box bad">
+      <h4>Before</h4>
+      <pre style="font-size:0.78rem;overflow-x:auto;">app.py  (2379 lines — everything)
+├── render_sidebar()
+├── render_tab_upload()
+├── render_tab_review()
+├── render_tab_generate()
+├── render_tab_export()
+├── render_tab_translate()
+├── _call_llm() / _sanitize_mermaid() / ...
+├── _render_brand_bar() / _render_disclaimer()
+└── main()</pre>
+    </div>
+    <div class="ba-box good">
+      <h4>After</h4>
+      <pre style="font-size:0.78rem;overflow-x:auto;">app.py  (~150 lines — router only)
+├── src/tabs/upload.py     (~250 lines)
+├── src/tabs/review.py     (~350 lines)
+├── src/tabs/configure.py  (~250 lines)
+├── src/tabs/generate.py   (~500 lines)
+├── src/tabs/export.py     (~450 lines)
+├── src/tabs/translate.py  (~400 lines)
+├── src/components/sidebar.py      (~300 lines)
+├── src/components/brand_bar.py    (~40 lines)
+├── src/components/disclaimer.py   (~60 lines)
+└── src/services/llm.py            (~50 lines → _call_llm + _track_api_call)</pre>
+    </div>
+  </div>
+</div>
+
+<!-- ====== 候选 2: 5 个 LLM Client 的重复模式 ====== -->
+<div class="card">
+  <h2>🔴 候选 2: LLM Client 的重复代码 <span class="badge badge-strong">Strong</span></h2>
+  <div class="files">📄 deepseek_client.py (154L) / qwen_client.py (157L) / openai_client.py (171L) / zhipu_client.py (~150L)</div>
+
+  <div class="problem">
+    <strong>问题：</strong>deepseek、qwen、openai、zhipu 四个 client 的 stream_generate() 共享 90% 相同的结构——构造 full_messages → 3 次重试 → 流式读取 → 错误分类。区别仅在于异常类名和错误消息。<strong>Shallow（浅模块）</strong>：接口几乎和实现一样复杂。新增一个提供商需要复制 150 行代码，然后改名字。
+  </div>
+
+  <div class="solution">
+    <strong>方案：</strong>提取 BaseOpenAICompatibleClient 基类，包含共享的 stream_generate + generate_sync + 重试逻辑。每个提供商只需提供：base_url、model list、error parser 回调。
+  </div>
+
+  <div class="benefits">
+    <strong>收益：</strong>新增提供商从 150 行 → ~40 行（只写配置 + 异常映射）。Bug 修复一处生效全部。Locality ↑ — 重试逻辑集中在一个地方，不会出现 deepseek 重试指数退避是 2^(attempt+1) 而 qwen 是 2^attempt 这种不一致。
+  </div>
+
+  <div class="mermaid">
+    <pre>Before:  4 copies of the same 140-line loop
+After:   BaseClient (140L) + DeepSeekConfig (30L) + QwenConfig (30L) + ...</pre>
+  </div>
+</div>
+
+<!-- ====== 候选 3: 20+ Session Key 字符串散落 ====== -->
+<div class="card">
+  <h2>🟡 候选 3: Session Key 字符串散落 <span class="badge badge-explore">Worth exploring</span></h2>
+  <div class="files">📄 session_manager.py (21 key constants) vs app.py (~40+ raw string keys)</div>
+
+  <div class="problem">
+    <strong>问题：</strong>session_manager.py 定义了 21 个 KEY_* 常量，但 app.py 大量使用裸字符串（"_disclaimer_accepted"、"remember"、"field_category"、"outline_edit_mode"……）。改一个 key 名需要全局 grep，漏一个就 runtime 错。违反 <strong>Locality</strong>。
+  </div>
+
+  <div class="solution">
+    <strong>方案：</strong>将所有裸字符串提升为 session_manager.py 中的 KEY_* 常量。app.py 只通过常量引用。新增 `KEY_DISCLAIMER = "_disclaimer_accepted"` 等。
+  </div>
+
+  <div class="benefits">
+    <strong>收益：</strong>重构安全 — 改名只需改一处。IDE 自动补全 — 输入 KEY_ 列出所有 session key。新 Tab 开发者一看 session_manager.py 就知道全局状态有哪些。
+  </div>
+</div>
+
+<!-- ====== 候选 4: 图片生成 if/elif 链 ====== -->
+<div class="card">
+  <h2>🟡 候选 4: 图片生成 if/elif 链 <span class="badge badge-explore">Worth exploring</span></h2>
+  <div class="files">📄 image_generator.py generate_image() — if/elif on provider_id</div>
+
+  <div class="problem">
+    <strong>问题：</strong>generate_image() 里 4 路 if/elif 每次新增图片提供商都要加分支。但 ironic 的是——项目的文本 LLM 端已经用 text_provider.py 的 registry 模式解决了这个问题。图片端还没对齐。
+  </div>
+
+  <div class="solution">
+    <strong>方案：</strong>文本端和图片端统一 registry 模式。每个图片提供商实现 generate(api_key, prompt, size, style, n) → list[bytes]。Registry dispatch 替代 if/elif。
+  </div>
+
+  <div class="benefits">
+    <strong>收益：</strong>架构一致性。文本和图片都用一个模式，新同学不会困惑"为什么文本用 registry 图片用 if/elif"。
+  </div>
+</div>
+
+<!-- ====== 候选 5: i18n 字典巨大 + 结构异常 ====== -->
+<div class="card">
+  <h2>🟡 候选 5: i18n 字典大到难以维护 <span class="badge badge-explore">Worth exploring</span></h2>
+  <div class="files">📄 i18n.py — 726 行纯字典 + 之前发现的注释异常</div>
+
+  <div class="problem">
+    <strong>问题：</strong>726 行的 Python 字典包含了 UI 翻译 + 学科分类名 + 模型名。三个职责混在一个字典里。645 行附近的注释缩进异常是字典语法问题的信号。Translation 字典本质上是数据，不是代码逻辑，但当前和逻辑混在一起。
+  </div>
+
+  <div class="solution">
+    <strong>方案：</strong>翻译字典 → JSON/YAML 文件。学科分类 → 独立的 field_categories.py。t() 函数保留不变，从 JSON 加载。
+  </div>
+
+  <div class="benefits">
+    <strong>收益：</strong>非程序员也可以编辑翻译（JSON 比 Python 字典友好）。语法错误零容忍（JSON 解析失败在加载时就报错，不会在生产环境静默吞数据）。
+  </div>
+</div>
+
+<!-- ====== 候选 6: 无测试基础设施 ====== -->
+<div class="card">
+  <h2>🟡 候选 6: 零测试基础设施 <span class="badge badge-explore">Worth exploring</span></h2>
+  <div class="files">📄 整个项目没有 tests/ 目录</div>
+
+  <div class="problem">
+    <strong>问题：</strong>一个准备商业化的产品，修改任何一行代码都无法验证是否破坏了现有功能。pdf_processor、exporter、token_counter 这些纯逻辑模块非常适合单元测试，但一个测试都没有。<strong>深度丧失</strong> — 模块有接口但没有测试接缝来锁定行为。
+  </div>
+
+  <div class="solution">
+    <strong>方案：</strong>先测纯函数模块（pdf_processor, exporter, token_counter, prompt_templates），再测 API client（mock HTTP），最后测 UI（Playwright）。
+  </div>
+
+  <div class="benefits">
+    <strong>收益：</strong>重构巨石 app.py 有安全网。修改 i18n 字典加载方式可以验证输出不变。商业化前的基本质量门槛。
+  </div>
+</div>
+
+<!-- ====== 候选 7: 配置三分天下 ====== -->
+<div class="card">
+  <h2>🔵 候选 7: 配置分散三处 <span class="badge badge-speculative">Speculative</span></h2>
+  <div class="files">📄 .streamlit/config.toml · ~/.litreview/config.json · .env.example</div>
+
+  <div class="problem">
+    <strong>问题：</strong>Streamlit 配置、用户 Key、环境变量三种配置机制各有各的格式和加载时机。用户搞不清"该在哪里设什么"。但对 v1.4 阶段而言，合并收益不大。
+  </div>
+
+  <div class="solution">
+    <strong>方案：</strong>统一为 config_manager.py 管理所有配置（Streamlit 主题也通过 config_manager 设置）。低优先级，v2.0 再考虑。
+  </div>
+  <div class="benefits">
+    <strong>收益：</strong>长期维护成本降低。但目前每个机制的使用场景足够独立，暂不合并也合理。
+  </div>
+</div>
+
+<!-- ====== 架构重组路线图 Mermaid ====== -->
+<div class="card">
+  <h2>📐 建议目标架构</h2>
+  <div class="mermaid">
+graph TD
+    A[app.py · 路由层 ~150L] --> B[src/tabs/ · Tab 渲染层]
+    A --> C[src/components/ · UI 组件层]
+    A --> D[src/services/llm.py · 统一 LLM 调用]
+    B --> D
+    B --> E[src/prompts/ · 提示词模板]
+    B --> F[src/exporter.py · 导出引擎]
+    D --> G[src/clients/ · LLM 客户端]
+    G --> H[base_client.py · OpenAI 兼容基类]
+    G --> I[claude_client.py · Anthropic SDK]
+    H --> J[deepseek_client.py]
+    H --> K[qwen_client.py]
+    H --> L[openai_client.py]
+    H --> M[zhipu_client.py]
+    F --> N[tests/test_exporter.py]
+    E --> O[tests/test_prompts.py]
+    P[tests/] --> N
+    P --> O
+    P --> Q[test_pdf_processor.py]
+    R[CLAUDE.md] --> A
+    S[data/i18n.json] --> T[src/i18n.py · 仅 t 函数]
+    U[src/session_manager.py · KEY_* 常量] --> B
+    U --> C
+    style A fill:#DBEAFE
+    style R fill:#FEF3C7
+    style P fill:#ECFDF5
+  </div>
+</div>
+
+<!-- ====== 做得好的模块 ====== -->
+<div class="card">
+  <h2>✅ 做得好的模块</h2>
+  <table>
+    <tr><th>模块</th><th>为什么好</th></tr>
+    <tr><td><strong>text_provider.py</strong></td><td>Registry 模式优雅——新增文本提供商只需注册，无需改 Dispatch 代码。接口清晰（create_client + stream_generate）。整个项目最深的模块。</td></tr>
+    <tr><td><strong>exporter.py</strong></td><td>5 种格式导出，接口统一（text + metadata → bytes）。Docx 格式化参数是可选的、向前兼容。纯函数，极度可测试。</td></tr>
+    <tr><td><strong>config_manager.py</strong></td><td>Fernet 加密 + base64 回退优雅降级。mask_key() 函数职责单一。chmod 容错处理（Windows 不支持不报错）。</td></tr>
+    <tr><td><strong>translate.py (Tab)</strong></td><td>分块翻译引擎设计完整——章节边界检测 + 表格保护 + 术语审核 + 上下文锚点。虽然代码在 app.py 里，但逻辑本身质量很高。</td></tr>
+    <tr><td><strong>prompts/*.txt</strong></td><td>提示词与代码分离，非程序员也能调。每个模板独立一个文件，修改低风险。</td></tr>
+  </table>
+</div>
+
+<!-- ====== 实施优先级 ====== -->
+<div class="card">
+  <h2>📋 实施路线图</h2>
+  <table>
+    <tr><th>阶段</th><th>内容</th><th>预计改动量</th><th>风险</th></tr>
+    <tr>
+      <td><strong>Phase 1</strong><br>打地基</td>
+      <td>
+        ① 修复 i18n.py 字典注释异常<br>
+        ② 修复 image_generator PROVIDERS 冻结变量<br>
+        ③ 建立 tests/ + 测 exporter + pdf_processor<br>
+        ④ Session key 字符串 → KEY_* 常量
+      </td>
+      <td>小 (~200 lines)</td>
+      <td>🟢 低</td>
+    </tr>
+    <tr>
+      <td><strong>Phase 2</strong><br>拆分巨石</td>
+      <td>
+        ⑤ app.py → src/tabs/*.py + src/components/*.py<br>
+        ⑥ 提取 src/services/llm.py (call_llm + track_api_call)<br>
+        ⑦ 创建 CLAUDE.md
+      </td>
+      <td>中 (~1500 lines 移动)</td>
+      <td>🟡 中（需要逐 Tab 迁移，每次验证）</td>
+    </tr>
+    <tr>
+      <td><strong>Phase 3</strong><br>消除重复</td>
+      <td>
+        ⑧ OpenAI 兼容 client 提取基类<br>
+        ⑨ 图片生成统一 registry<br>
+        ⑩ i18n → JSON 文件
+      </td>
+      <td>中 (~600 lines 重构)</td>
+      <td>🟡 中</td>
+    </tr>
+    <tr>
+      <td><strong>Phase 4</strong><br>完善</td>
+      <td>
+        ⑪ Google Fonts → 本地/国内 CDN<br>
+        ⑫ 移动端 @media 适配<br>
+        ⑬ 暗色模式（可选）
+      </td>
+      <td>小</td>
+      <td>🟢 低</td>
+    </tr>
+  </table>
+</div>
+
+</div>
+</body>
+</html>
