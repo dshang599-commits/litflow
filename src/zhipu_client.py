@@ -1,5 +1,7 @@
 """Zhipu GLM (智谱) — OpenAI-compatible API."""
 
+from typing import Generator
+
 from .clients.base_openai_compatible import OpenAICompatibleClient
 from .text_provider import (
     register_provider, TextProvider,
@@ -27,7 +29,7 @@ def create_client(api_key: str, base_url: str = "https://open.bigmodel.cn/api/pa
 
 
 def stream_generate(client, system_prompt: str, messages: list,
-                    model: str = "glm-4-flash", max_tokens: int = 16000):
+                    model: str = "glm-4-flash", max_tokens: int = 16000) -> Generator[str, None, None]:
     yield from _client.stream(client, system_prompt, messages, model, max_tokens)
 
 

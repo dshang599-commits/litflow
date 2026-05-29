@@ -95,54 +95,6 @@ html, body, [class*="css"] {
     margin: 0 2px;
 }
 
-/* ===== 论文卡片网格 ===== */
-.litflow-paper-card {
-    background: white;
-    border: 1px solid #E2E8F0;
-    border-radius: 10px;
-    padding: 14px;
-    margin-bottom: 8px;
-    transition: all 0.2s ease;
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-}
-.litflow-paper-card:hover {
-    border-color: #93C5FD;
-    box-shadow: 0 4px 12px rgba(37,99,235,0.08);
-    transform: translateY(-1px);
-}
-.litflow-paper-card .card-status {
-    font-size: 1.2rem;
-    flex-shrink: 0;
-    margin-top: 2px;
-}
-.litflow-paper-card .card-body {
-    flex: 1;
-    min-width: 0;
-}
-.litflow-paper-card .card-title {
-    font-weight: 600;
-    color: #1E293B;
-    font-size: 0.95rem;
-    margin-bottom: 4px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-.litflow-paper-card .card-meta {
-    font-size: 0.8rem;
-    color: #64748B;
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
-}
-.litflow-paper-card .card-meta span {
-    display: flex;
-    align-items: center;
-    gap: 3px;
-}
-
 /* ===== 侧边栏：白色背景 ===== */
 [data-testid="stSidebar"] {
     background: #FFFFFF;
