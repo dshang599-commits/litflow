@@ -4,6 +4,7 @@ import os
 from dataclasses import dataclass
 from string import Template
 
+from src.session_manager import KEY_LANGUAGE
 from .token_counter import truncate_paper_text, estimate_tokens
 
 PROMPTS_DIR = os.path.join(os.path.dirname(__file__), "..", "prompts")
